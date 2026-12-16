@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><script type='text/javascript' nonce='Kb6OsYV6DyCLaUxUIrw4Vg==' src='https://contribution.usercontent.google.com/BZo_z_TXCX7uTU-9OmcwdD58n_RXUdSw29f8TbZ0mcOIicNx7zpQWhFqtNHcWCrEu4soWnV_Bcigtc7fViHEH0ZgVBAGsWOyxcfstjVVbKrhcCyIlYfJmmMMreyjtesy-1boOeUb2wBt1QznC4MJwLnKfBkR4ZVIYTP40o-d8Q4EjODGZ_sRHLZus-Xi2_nrtNgxbfcITnGYnDdYYFWLGugc8NIc_d6Os8ZUrttwTmj_zcDJ6wmD_RnSpDulEkRwnbLmQjHbfU-wRGtALiErYC-2CzdnWzYqLAAXe7gkgYKATTlWZFKFwsSuKduNrKEkbqxbphDf0C23YSKkhpm2qqVKXWdkSs0QFi_QxzUam45Xry4HFfHlmGIM5wuIn8K4V4g-FCOs0Myz96kCjIeC82IjHdWQyWv6VYcuvPeRDhm2IQIUauYXbkiEa6tD788xP6mcVdJCFnYXJAeslCw-2hDG8Alhw8-XtfDKqMhTIJb3v5bAghDtSh8dtavTgP3Z2zboPI7LEjrqQikqJJ2A26_kWTknUP9kA16q8kFia4JwHQUYj-N3yeyLJTQhunUhM0lpBlRetAK7vzH9bT0yLZyNVcx97o9cMyOEmKQPtYqtbae0rfu4HajgnZW8Q7t808hDYe_V3QJFSnA0Bt435PpWhKXQrXWbcxP6oJv4fxUAxGEWjxocDwe1__hefABQyGvb8xbO_eRx0m92stwb'></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schach – JavaScript-Version</title>
+    <!-- Einbindung von chess.js (entspricht der Python-Bibliothek 'chess' für alle Schachregeln) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <style>
+        :root {
+            --sq-size: 64px;
+            --light-sq: #f0d9b5;
+            --dark-sq: #b58863;
+            --bg-color: #2c2b29;
+            --panel-bg: #3c3a37;
+            --text-color: #f5f5f5;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            margin: 0 0 12px 0;
+            font-size: 1.6rem;
+            letter-spacing: 0.5px;
+        }
+
+        #controls {
+            background: var(--panel-bg);
+            padding: 10px 18px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        button, select {
+            padding: 7px 14px;
+            font-size: 0.95rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        button {
+            background-color: #629924;
+            color: white;
+        }
+
+        button:hover {
+            background-color: #73b32b;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button.secondary {
+            background-color: #5c5955;
+        }
+
+        button.secondary:hover {
+            background-color: #736f6a;
+        }
+
+        select {
+            background-color: #f5f5f5;
+            color: #222;
+        }
+
+        #board-wrapper {
+            position: relative;
+            padding: 4px;
+            background: #1a1917;
+            border-radius: 4px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(8, var(--sq-size));
+            grid-template-rows: repeat(8, var(--sq-size));
+            user-select: none;
+        }
+
+        .square {
+            width: var(--sq-size);
+            height: var(--sq-size);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 44px;
+            position: relative;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .light {
+            background-color: var(--light-sq);
+        }
+
+        .dark {
+            background-color: var(--dark-sq);
+        }
+
+        /* Hervorhebungen analog zum Python-Code */
+        .light.highlighted {
+            background-color: #aaffaa;
+        }
+        .dark.highlighted {
+            background-color: #88cc88;
+        }
+
+        .light.last-move {
+            background-color: #aaddff;
+        }
+        .dark.last-move {
+            background-color: #6699cc;
+        }
+
+        .selected {
+            background-color: #ff6666 !important;
+        }
+
+        .piece {
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .piece.white {
+            color: #ffffff;
+            text-shadow: 0 1px 2px #000, 0 0 2px #000;
+        }
+
+        .piece.black {
+            color: #111111;
+            text-shadow: 0 0 1px rgba(255, 255, 255, 0.4);
+        }
+
+        .coord-file {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0.75;
+            color: #111;
+        }
+
+        .coord-rank {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0.75;
+            color: #111;
+        }
+
+        #status {
+            margin-top: 14px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            background: var(--panel-bg);
+            padding: 10px 22px;
+            border-radius: 8px;
+            min-width: 280px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Modal zur Farbauswahl beim Start (analog zum Tkinter-Dialog) */
+        #modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        #modal-box {
+            background: var(--panel-bg);
+            padding: 24px 32px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        #modal-box h2 {
+            margin-top: 0;
+            margin-bottom: 18px;
+            font-size: 1.3rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+        }
+
+        .modal-buttons button {
+            padding: 10px 22px;
+            font-size: 1rem;
+        }
+
+        @media (max-width: 560px) {
+            :root {
+                --sq-size: 42px;
+            }
+            .square {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Schach</h1>
+
+    <div id="controls">
+        <label for="depth-select">Suchtiefe:</label>
+        <select id="depth-select">
+            <option value="1">1 Halbzug (Sehr schnell)</option>
+            <option value="2" selected="">2 Halbzüge (Standard)</option>
+            <option value="3">3 Halbzüge (Stärker)</option>
+        </select>
+        <button onclick="openColorModal()">Neues Spiel</button>
+    </div>
+
+    <div id="board-wrapper">
+        <div id="board"></div>
+    </div>
+
+    <div id="status">Bitte Farbe wählen …</div>
+
+    <!-- Dialog zur Farbauswahl -->
+    <div id="modal-overlay">
+        <div id="modal-box">
+            <h2>Wähle deine Farbe:</h2>
+            <div class="modal-buttons">
+                <button onclick="startGame(&#39;w&#39;)">♔ Weiß</button>
+                <button class="secondary" onclick="startGame(&#39;b&#39;)">♚ Schwarz</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  Konfiguration & Konstanten (1:1 aus dem Python-Programm)
+        // ============================================================
+        let HALBZUEGE = 2;
+        const MATE_SCORE = 100000;
+
+        const PIECE_VALUES = {
+            p: 100,
+            n: 320,
+            b: 330,
+            r: 500,
+            q: 900,
+            k: 20000
+        };
+
+        // Tabellen aus Weiß-Sicht, Index 0 = a8, Index 63 = h1
+        const PST = {
+            p: [
+                 0,  0,  0,  0,  0,  0,  0,  0,
+                50, 50, 50, 50, 50, 50, 50, 50,
+                10, 10, 20, 30, 30, 20, 10, 10,
+                 5,  5, 10, 25, 25, 10,  5,  5,
+                 0,  0,  0, 20, 20,  0,  0,  0,
+                 5, -5,-10,  0,  0,-10, -5,  5,
+                 5, 10, 10,-20,-20, 10, 10,  5,
+                 0,  0,  0,  0,  0,  0,  0,  0
+            ],
+            n: [
+                -50,-40,-30,-30,-30,-30,-40,-50,
+                -40,-20,  0,  0,  0,  0,-20,-40,
+                -30,  0, 10, 15, 15, 10,  0,-30,
+                -30,  5, 15, 20, 20, 15,  5,-30,
+                -30,  0, 15, 20, 20, 15,  0,-30,
+                -30,  5, 10, 15, 15, 10,  5,-30,
+                -40,-20,  0,  5,  5,  0,-20,-40,
+                -50,-40,-30,-30,-30,-30,-40,-50
+            ],
+            b: [
+                -20,-10,-10,-10,-10,-10,-10,-20,
+                -10,  0,  0,  0,  0,  0,  0,-10,
+                -10,  0,  5, 10, 10,  5,  0,-10,
+                -10,  5,  5, 10, 10,  5,  5,-10,
+                -10,  0, 10, 10, 10, 10,  0,-10,
+                -10, 10, 10, 10, 10, 10, 10,-10,
+                -10,  5,  0,  0,  0,  0,  5,-10,
+                -20,-10,-10,-10,-10,-10,-10,-20
+            ],
+            r: [
+                  0,  0,  0,  0,  0,  0,  0,  0,
+                  5, 10, 10, 10, 10, 10, 10,  5,
+                 -5,  0,  0,  0,  0,  0,  0, -5,
+                 -5,  0,  0,  0,  0,  0,  0, -5,
+                 -5,  0,  0,  0,  0,  0,  0, -5,
+                 -5,  0,  0,  0,  0,  0,  0, -5,
+                 -5,  0,  0,  0,  0,  0,  0, -5,
+                  0,  0,  0,  5,  5,  0,  0,  0
+            ],
+            q: [
+                -20,-10,-10, -5, -5,-10,-10,-20,
+                -10,  0,  0,  0,  0,  0,  0,-10,
+                -10,  0,  5,  5,  5,  5,  0,-10,
+                 -5,  0,  5,  5,  5,  5,  0, -5,
+                  0,  0,  5,  5,  5,  5,  0, -5,
+                -10,  5,  5,  5,  5,  5,  0,-10,
+                -10,  0,  5,  0,  0,  0,  0,-10,
+                -20,-10,-10, -5, -5,-10,-10,-20
+            ],
+            k: [
+                -30,-40,-40,-50,-50,-40,-40,-30,
+                -30,-40,-40,-50,-50,-40,-40,-30,
+                -30,-40,-40,-50,-50,-40,-40,-30,
+                -30,-40,-40,-50,-50,-40,-40,-30,
+                -20,-30,-30,-40,-40,-30,-30,-20,
+                -10,-20,-20,-20,-20,-20,-20,-10,
+                 20, 20,  0,  0,  0,  0, 20, 20,
+                 20, 30, 10,  0,  0, 10, 30, 20
+            ]
+        };
+
+        const PIECE_SYMBOLS = {
+            w: { p: "♙", n: "♘", b: "♗", r: "♖", q: "♕", k: "♔" },
+            b: { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" }
+        };
+
+        // ============================================================
+        //  Bewertung & Negamax mit Alpha-Beta-Pruning
+        // ============================================================
+        function evaluate(game) {
+            if (game.in_checkmate()) {
+                return game.turn() === 'w' ? -MATE_SCORE : MATE_SCORE;
+            }
+            if (game.in_stalemate() || game.insufficient_material() || game.in_draw()) {
+                return 0;
+            }
+
+            let score = 0;
+            const board = game.board(); // 8x8 Array, Zeile 0 = Reihe 8 (a8..h8)
+
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = board[row][col];
+                    if (!piece) continue;
+
+                    let value = PIECE_VALUES[piece.type];
+                    // PST hat Index 0 = a8, Index 63 = h1.
+                    // Für Weiß ist Index direkt (row * 8 + col).
+                    // Für Schwarz wird vertikal gespiegelt: ((7 - row) * 8 + col).
+                    const idx = piece.color === 'w'
+                        ? (row * 8 + col)
+                        : ((7 - row) * 8 + col);
+
+                    value += PST[piece.type][idx];
+                    score += piece.color === 'w' ? value : -value;
+                }
+            }
+            return score;
+        }
+
+        function negamax(game, depth, alpha, beta) {
+            if (depth === 0 || game.game_over()) {
+                return evaluate(game) * (game.turn() === 'w' ? 1 : -1);
+            }
+
+            let best = -MATE_SCORE;
+            const moves = game.moves({ verbose: true });
+
+            for (let i = 0; i < moves.length; i++) {
+                game.move(moves[i]);
+                const score = -negamax(game, depth - 1, -beta, -alpha);
+                game.undo();
+
+                if (score > best) best = score;
+                if (best > alpha) alpha = best;
+                if (alpha >= beta) break;
+            }
+            return best;
+        }
+
+        function findBestMove(game, depth) {
+            let bestMove = null;
+            let bestScore = -MATE_SCORE;
+            let alpha = -MATE_SCORE;
+            const moves = game.moves({ verbose: true });
+
+            for (let i = 0; i < moves.length; i++) {
+                game.move(moves[i]);
+                const score = -negamax(game, depth - 1, -MATE_SCORE, -alpha);
+                game.undo();
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = moves[i];
+                }
+                if (score > alpha) {
+                    alpha = score;
+                }
+            }
+            return bestMove;
+        }
+
+        // ============================================================
+        //  GUI & Spiellogik im Browser
+        // ============================================================
+        let game = new Chess();
+        let humanColor = 'w';
+        let selectedSq = null;
+        let highlightedSqs = new Set();
+        let lastMove = null;
+        let aiThinking = false;
+
+        const boardEl = document.getElementById('board');
+        const statusEl = document.getElementById('status');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const depthSelect = document.getElementById('depth-select');
+
+        depthSelect.addEventListener('change', () => {
+            HALBZUEGE = parseInt(depthSelect.value, 10);
+        });
+
+        function openColorModal() {
+            if (aiThinking) return;
+            modalOverlay.style.display = 'flex';
+        }
+
+        function startGame(color) {
+            humanColor = color;
+            HALBZUEGE = parseInt(depthSelect.value, 10);
+            modalOverlay.style.display = 'none';
+
+            game = new Chess();
+            selectedSq = null;
+            highlightedSqs.clear();
+            lastMove = null;
+            aiThinking = false;
+
+            drawBoard();
+
+            if (humanColor === 'b') {
+                updateStatus("Algorithmus berechnet Zug …");
+                setTimeout(aiMove, 200);
+            } else {
+                updateStatus();
+            }
+        }
+
+        function drawBoard() {
+            boardEl.innerHTML = '';
+            const flipped = (humanColor === 'b');
+            const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const fileIdx = flipped ? (7 - c) : c;
+                    const rankIdx = flipped ? r : (7 - r); // 0 = Reihe 1, 7 = Reihe 8
+
+                    const sqName = files[fileIdx] + (rankIdx + 1);
+                    const isLight = (fileIdx + rankIdx) % 2 === 1;
+
+                    const sqDiv = document.createElement('div');
+                    sqDiv.className = 'square ' + (isLight ? 'light' : 'dark');
+
+                    if (highlightedSqs.has(sqName)) {
+                        sqDiv.classList.add('highlighted');
+                    }
+                    if (lastMove && (sqName === lastMove.from || sqName === lastMove.to)) {
+                        sqDiv.classList.add('last-move');
+                    }
+                    if (sqName === selectedSq) {
+                        sqDiv.classList.add('selected');
+                    }
+
+                    // Figur zeichnen
+                    const piece = game.get(sqName);
+                    if (piece) {
+                        const span = document.createElement('span');
+                        span.className = 'piece ' + (piece.color === 'w' ? 'white' : 'black');
+                        span.textContent = PIECE_SYMBOLS[piece.color][piece.type];
+                        sqDiv.appendChild(span);
+                    }
+
+                    // Koordinaten am Rand einblenden
+                    if (r === 7) {
+                        const fLabel = document.createElement('span');
+                        fLabel.className = 'coord-file';
+                        fLabel.textContent = files[fileIdx];
+                        sqDiv.appendChild(fLabel);
+                    }
+                    if (c === 0) {
+                        const rLabel = document.createElement('span');
+                        rLabel.className = 'coord-rank';
+                        rLabel.textContent = (rankIdx + 1);
+                        sqDiv.appendChild(rLabel);
+                    }
+
+                    sqDiv.addEventListener('click', () => onSquareClick(sqName));
+                    boardEl.appendChild(sqDiv);
+                }
+            }
+        }
+
+        function onSquareClick(sqName) {
+            if (game.turn() !== humanColor || game.game_over() || aiThinking) {
+                return;
+            }
+
+            // Wenn bereits eine Figur ausgewählt ist: Zug versuchen
+            if (selectedSq !== null) {
+                const legalMoves = game.moves({ square: selectedSq, verbose: true });
+                const candidates = legalMoves.filter(m => m.to === sqName);
+
+                if (candidates.length > 0) {
+                    // Bei Bauernumwandlung standardmäßig Dame ('q') wählen
+                    const moveObj = candidates.find(m => m.promotion === 'q') || candidates[0];
+                    const executed = game.move(moveObj);
+
+                    lastMove = executed;
+                    selectedSq = null;
+                    highlightedSqs.clear();
+                    drawBoard();
+
+                    if (game.game_over() || game.moves().length === 0) {
+                        showResult();
+                    } else {
+                        updateStatus("Algorithmus berechnet Zug …");
+                        setTimeout(aiMove, 200);
+                    }
+                    return;
+                }
+            }
+
+            // Neue Figur auswählen
+            const piece = game.get(sqName);
+            if (piece && piece.color === humanColor) {
+                selectedSq = sqName;
+                const moves = game.moves({ square: sqName, verbose: true });
+                highlightedSqs = new Set(moves.map(m => m.to));
+            } else {
+                selectedSq = null;
+                highlightedSqs.clear();
+            }
+            drawBoard();
+        }
+
+        function aiMove() {
+            aiThinking = true;
+            try {
+                if (game.game_over()) {
+                    showResult();
+                    return;
+                }
+                const move = findBestMove(game, HALBZUEGE);
+                if (!move) {
+                    showResult();
+                    return;
+                }
+
+                const executed = game.move(move);
+                lastMove = executed;
+                drawBoard();
+
+                if (game.game_over()) {
+                    showResult();
+                } else {
+                    updateStatus();
+                }
+            } finally {
+                aiThinking = false;
+            }
+        }
+
+        function showResult() {
+            let msg = "Spiel beendet.";
+            if (game.in_checkmate()) {
+                const winner = game.turn() === 'w' ? "Schwarz" : "Weiß";
+                msg = `Schachmatt! ${winner} gewinnt.`;
+            } else if (game.in_stalemate()) {
+                msg = "Patt – Unentschieden.";
+            } else if (game.insufficient_material()) {
+                msg = "Unentschieden (unzureichendes Material).";
+            } else if (game.in_threefold_repetition()) {
+                msg = "Unentschieden (dreifache Stellungswiederholung).";
+            } else if (game.in_draw()) {
+                msg = "Unentschieden (50-Züge-Regel).";
+            }
+            updateStatus(msg);
+            setTimeout(() => alert(msg), 50);
+        }
+
+        function updateStatus(customText = null) {
+            if (customText !== null) {
+                statusEl.textContent = customText;
+                return;
+            }
+            if (game.game_over()) {
+                statusEl.textContent = "Spiel beendet";
+            } else if (game.turn() === humanColor) {
+                let text = (humanColor === 'w' ? "Weiß" : "Schwarz") + " ist am Zug (Du)";
+                if (game.in_check()) {
+                    text += " – Schach!";
+                }
+                statusEl.textContent = text;
+            } else {
+                statusEl.textContent = "Algorithmus ist am Zug";
+            }
+        }
+
+        // Initiales leeres Brett zeichnen
+        drawBoard();
+    </script>
+</body>
+</html>
